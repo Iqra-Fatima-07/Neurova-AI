@@ -6,6 +6,6 @@ export default defineConfig({
   out: "./drizzle",
 
   dbCredentials: {
-    url: "postgresql://neondb_owner:npg_VDR1ATmGXf9d@ep-crimson-truth-aok0woa7.c-2.ap-southeast-1.aws.neon.tech/neondb?sslmode=require",
+    url: "YOUR-DATABASE-URL",
   },
 });
