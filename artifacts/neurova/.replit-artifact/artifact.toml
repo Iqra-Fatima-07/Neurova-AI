@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "NEUROVA AI"
+version = "1.0.0"
+id = "artifacts/neurova"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 25942
+
+[services.development]
+run = "pnpm --filter @workspace/neurova run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/neurova", "run", "build" ]
+publicDir = "artifacts/neurova/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "25942"
+BASE_PATH = "/"

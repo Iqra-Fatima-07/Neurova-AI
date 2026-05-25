@@ -1,0 +1,475 @@
+openapi: 3.1.0
+info:
+  title: Api
+  version: 0.1.0
+  description: NEUROVA AI API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: auth
+    description: Authentication operations
+  - name: pipeline
+    description: AI pipeline operations
+  - name: memory
+    description: Memory and history operations
+  - name: settings
+    description: User settings operations
+  - name: apikey
+    description: API key operations
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /auth/register:
+    post:
+      operationId: register
+      tags: [auth]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AuthCredentials"
+      responses:
+        "201":
+          description: User created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Email already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login with email and password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AuthCredentials"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout current session
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current authenticated user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /pipeline/run:
+    post:
+      operationId: runPipeline
+      tags: [pipeline]
+      summary: Run the AI agent pipeline
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PipelineRequest"
+      responses:
+        "200":
+          description: Pipeline result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PipelineResult"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /memory/history:
+    get:
+      operationId: getHistory
+      tags: [memory]
+      summary: Get chat history for the current user
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+      responses:
+        "200":
+          description: Chat history
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HistoryResponse"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: clearHistory
+      tags: [memory]
+      summary: Clear chat history for the current user
+      responses:
+        "200":
+          description: History cleared
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /settings:
+    get:
+      operationId: getSettings
+      tags: [settings]
+      summary: Get user settings
+      responses:
+        "200":
+          description: User settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserSettings"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    put:
+      operationId: updateSettings
+      tags: [settings]
+      summary: Update user settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserSettingsUpdate"
+      responses:
+        "200":
+          description: Settings updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserSettings"
+
+  /apikey/test:
+    post:
+      operationId: testApiKey
+      tags: [apikey]
+      summary: Test an OpenAI API key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiKeyRequest"
+      responses:
+        "200":
+          description: Key test result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiKeyTestResult"
+
+  /apikey:
+    put:
+      operationId: saveApiKey
+      tags: [apikey]
+      summary: Save API key to user session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiKeyRequest"
+      responses:
+        "200":
+          description: Key saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+    delete:
+      operationId: deleteApiKey
+      tags: [apikey]
+      summary: Remove API key from session
+      responses:
+        "200":
+          description: Key removed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required: [status]
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+      required: [error]
+
+    MessageResponse:
+      type: object
+      properties:
+        message:
+          type: string
+      required: [message]
+
+    AuthCredentials:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 6
+      required: [email, password]
+
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, email, createdAt]
+
+    AuthResponse:
+      type: object
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+        message:
+          type: string
+      required: [user, message]
+
+    AgentConfig:
+      type: object
+      properties:
+        searchEnabled:
+          type: boolean
+        readerEnabled:
+          type: boolean
+        writerEnabled:
+          type: boolean
+        criticEnabled:
+          type: boolean
+        memoryEnabled:
+          type: boolean
+      required: [searchEnabled, readerEnabled, writerEnabled, criticEnabled, memoryEnabled]
+
+    PipelineRequest:
+      type: object
+      properties:
+        query:
+          type: string
+        agents:
+          $ref: "#/components/schemas/AgentConfig"
+        apiKey:
+          type: string
+        apiProvider:
+          type: string
+          enum: [openrouter, openai, groq, anthropic, gemini]
+      required: [query, agents]
+
+    AgentLog:
+      type: object
+      properties:
+        agent:
+          type: string
+          enum: [search, reader, writer, critic]
+        status:
+          type: string
+          enum: [running, completed, skipped, error]
+        output:
+          type: string
+        durationMs:
+          type: integer
+      required: [agent, status]
+
+    PipelineResult:
+      type: object
+      properties:
+        id:
+          type: integer
+        query:
+          type: string
+        finalOutput:
+          type: string
+        agentLogs:
+          type: array
+          items:
+            $ref: "#/components/schemas/AgentLog"
+        totalDurationMs:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, query, finalOutput, agentLogs, totalDurationMs, createdAt]
+
+    HistoryItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        query:
+          type: string
+        finalOutput:
+          type: string
+        agentLogs:
+          type: array
+          items:
+            $ref: "#/components/schemas/AgentLog"
+        totalDurationMs:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, query, finalOutput, agentLogs, totalDurationMs, createdAt]
+
+    HistoryResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/HistoryItem"
+        total:
+          type: integer
+      required: [items, total]
+
+    UserSettings:
+      type: object
+      properties:
+        theme:
+          type: string
+          enum: [dark, light, neon]
+        searchEnabled:
+          type: boolean
+        readerEnabled:
+          type: boolean
+        writerEnabled:
+          type: boolean
+        criticEnabled:
+          type: boolean
+        memoryEnabled:
+          type: boolean
+        brainEnabled:
+          type: boolean
+      required: [theme, searchEnabled, readerEnabled, writerEnabled, criticEnabled, memoryEnabled, brainEnabled]
+
+    UserSettingsUpdate:
+      type: object
+      properties:
+        theme:
+          type: string
+          enum: [dark, light, neon]
+        searchEnabled:
+          type: boolean
+        readerEnabled:
+          type: boolean
+        writerEnabled:
+          type: boolean
+        criticEnabled:
+          type: boolean
+        memoryEnabled:
+          type: boolean
+        brainEnabled:
+          type: boolean
+
+    ApiKeyRequest:
+      type: object
+      properties:
+        apiKey:
+          type: string
+      required: [apiKey]
+
+    ApiKeyTestResult:
+      type: object
+      properties:
+        valid:
+          type: boolean
+        message:
+          type: string
+      required: [valid, message]
